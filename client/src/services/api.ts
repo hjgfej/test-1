@@ -2,33 +2,16 @@ import { Product, Category } from '../data/products';
 
 const envApiUrl = import.meta.env.VITE_API_URL;
 const defaultHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-
-const API_CANDIDATES = envApiUrl
-    ? [envApiUrl]
-    : Array.from({ length: 11 }, (_, offset) => `http://${defaultHost}:${5000 + offset}`);
-
-async function requestWithFallback(endpoint: string, init?: RequestInit): Promise<Response> {
-    let lastError: unknown;
-
-    for (const baseUrl of API_CANDIDATES) {
-        try {
-            const response = await fetch(`${baseUrl}/api${endpoint}`, init);
-            if (!response.ok) {
-                throw new Error(`API Error: ${response.statusText}`);
-            }
-            return response;
-        } catch (error) {
-            lastError = error;
-        }
-    }
-
-    throw lastError;
-}
+const API_URL = envApiUrl || `http://${defaultHost}:5000`;
 
 // Generic fetch wrapper with error handling
 async function fetchAPI<T>(endpoint: string): Promise<T> {
     try {
-        const response = await requestWithFallback(endpoint);
+        const response = await fetch(`${API_URL}/api${endpoint}`);
+
+        if (!response.ok) {
+            throw new Error(`API Error: ${response.statusText}`);
+        }
 
         return await response.json();
     } catch (error) {
@@ -74,10 +57,14 @@ export async function uploadProductsFile(file: File): Promise<Product[]> {
     // It just does fetch(`${API_URL}/api${endpoint}`). It doesn't set headers or anything.
     // So for POST we need to handle it.
 
-    const response = await requestWithFallback('/upload-products', {
+    const response = await fetch(`${API_URL}/api/upload-products`, {
         method: 'POST',
         body: formData,
     });
+
+    if (!response.ok) {
+        throw new Error(`API Error: ${response.statusText}`);
+    }
 
     return await response.json();
 }

@@ -38,12 +38,11 @@ export function Header({ onRegisterClick }: HeaderProps) {
         isScrolled ? 'bg-white/95 backdrop-blur-md shadow-lg' : 'bg-white'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-0 sm:px-2 lg:px-3">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3">
-            <img src="/logo.jpeg" alt="Khushit logo" className="w-12 h-12 rounded-lg object-cover" />
-            <span className="text-2xl font-bold text-primary">Khushit</span>
+            <img src="/logof.jpeg" alt="Khushit logo" className="w-60 h-48 rounded-lg object-contain" />
           </Link>
 
           {/* Desktop Navigation */}

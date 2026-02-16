@@ -211,8 +211,8 @@ export function AboutPage() {
               {[
                 { number: '8+', label: 'Product Categories' },
                 { number: '100+', label: 'Products' },
-                { number: '10+', label: 'Years Experience' },
-                { number: '5000+', label: 'Happy Customers' }
+                { number: '20+', label: 'Years Experience' },
+                { number: '100000+', label: 'Happy Customers' }
               ].map((stat, index) => (
                 <motion.div
                   key={index}
