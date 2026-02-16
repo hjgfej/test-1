@@ -84,7 +84,7 @@ export function Footer({ onRegisterClick }: FooterProps) {
         <div className="border-t border-gray-700 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <a
-              href="https://www.instagram.com/khushboodeep_sabu?igsh=MXdnNnJ2dTRpbHpq"
+              href="https://www.instagram.com/khushit.in?igsh=ZzVneGd1Y245dHl1&utm_source=qr"
               className="w-10 h-10 rounded-full bg-gray-700 hover:bg-primary flex items-center justify-center transition-colors"
             >
               <Instagram className="w-5 h-5" />
@@ -97,4 +97,3 @@ export function Footer({ onRegisterClick }: FooterProps) {
     </footer>
   );
 }
-

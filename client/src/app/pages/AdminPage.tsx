@@ -23,6 +23,20 @@ type ProductFormState = {
     ingredientsUsage: string;
 };
 
+type SliderItem = {
+    id: string;
+    src: string;
+    alt: string;
+    title: string;
+    link?: string;
+};
+
+type SliderFormState = {
+    title: string;
+    alt: string;
+    existingImage: string;
+};
+
 const INITIAL_PRODUCT_FORM: ProductFormState = {
     name: '',
     description: '',
@@ -31,6 +45,38 @@ const INITIAL_PRODUCT_FORM: ProductFormState = {
     keyBenefits: '',
     ingredientsUsage: ''
 };
+
+const INITIAL_SLIDER_FORM: SliderFormState = {
+    title: '',
+    alt: '',
+    existingImage: ''
+};
+
+const SLIDER_TARGET_ASPECT_RATIO = 2.64;
+const SLIDER_ASPECT_TOLERANCE = 0.06;
+const SLIDER_MIN_WIDTH = 1440;
+const SLIDER_MIN_HEIGHT = 545;
+
+function readImageDimensions(file: File): Promise<{ width: number; height: number }> {
+    return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const image = new Image();
+
+        image.onload = () => {
+            const width = image.naturalWidth;
+            const height = image.naturalHeight;
+            URL.revokeObjectURL(objectUrl);
+            resolve({ width, height });
+        };
+
+        image.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error('Unable to read image dimensions.'));
+        };
+
+        image.src = objectUrl;
+    });
+}
 
 export function AdminPage() {
     const [email, setEmail] = useState('');
@@ -54,7 +100,17 @@ export function AdminPage() {
     const [editingProductId, setEditingProductId] = useState('');
     const [isSavingProduct, setIsSavingProduct] = useState(false);
 
-    const apiBase = useMemo(() => import.meta.env.VITE_API_URL || 'http://localhost:5000', []);
+    const [sliders, setSliders] = useState<SliderItem[]>([]);
+    const [isLoadingSliders, setIsLoadingSliders] = useState(false);
+    const [sliderError, setSliderError] = useState('');
+    const [sliderSuccess, setSliderSuccess] = useState('');
+    const [sliderForm, setSliderForm] = useState<SliderFormState>(INITIAL_SLIDER_FORM);
+    const [sliderImageFile, setSliderImageFile] = useState<File | null>(null);
+    const [sliderImagePreviewUrl, setSliderImagePreviewUrl] = useState('');
+    const [editingSliderId, setEditingSliderId] = useState('');
+    const [isSavingSlider, setIsSavingSlider] = useState(false);
+
+    const apiBase = useMemo(() => import.meta.env.VITE_API_URL || '', []);
 
     const authHeader = useMemo(() => {
         if (!email || !password) {
@@ -69,6 +125,13 @@ export function AdminPage() {
         setImageFile(null);
         setImagePreviewUrl('');
         setEditingProductId('');
+    };
+
+    const resetSliderForm = () => {
+        setSliderForm(INITIAL_SLIDER_FORM);
+        setSliderImageFile(null);
+        setSliderImagePreviewUrl('');
+        setEditingSliderId('');
     };
 
     const loadRegistrations = useCallback(async () => {
@@ -129,6 +192,35 @@ export function AdminPage() {
         }
     }, [apiBase, authHeader]);
 
+    const loadSliders = useCallback(async () => {
+        if (!authHeader) {
+            return;
+        }
+
+        setIsLoadingSliders(true);
+        setSliderError('');
+
+        try {
+            const response = await fetch(`${apiBase}/api/admin/sliders`, {
+                headers: {
+                    Authorization: authHeader
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Unable to load sliders');
+            }
+
+            const data = (await response.json()) as SliderItem[];
+            setSliders(data);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Unable to load sliders';
+            setSliderError(message);
+        } finally {
+            setIsLoadingSliders(false);
+        }
+    }, [apiBase, authHeader]);
+
     const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setIsLoggingIn(true);
@@ -166,6 +258,10 @@ export function AdminPage() {
         setProductsError('');
         setProductSuccess('');
         resetProductForm();
+        setSliders([]);
+        setSliderError('');
+        setSliderSuccess('');
+        resetSliderForm();
     };
 
     const handleProductFieldChange = (
@@ -183,6 +279,49 @@ export function AdminPage() {
         setImageFile(nextFile);
     };
 
+    const handleSliderFieldChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = event.target;
+        setSliderForm((prev) => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleSliderImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const input = event.target;
+        const nextFile = input.files?.[0] || null;
+
+        if (!nextFile) {
+            setSliderImageFile(null);
+            return;
+        }
+
+        try {
+            const { width, height } = await readImageDimensions(nextFile);
+            const ratio = width / height;
+            const ratioDelta = Math.abs(ratio - SLIDER_TARGET_ASPECT_RATIO);
+            const isAspectValid = ratioDelta <= SLIDER_ASPECT_TOLERANCE;
+            const isSizeValid = width >= SLIDER_MIN_WIDTH && height >= SLIDER_MIN_HEIGHT;
+
+            if (!isAspectValid || !isSizeValid) {
+                setSliderImageFile(null);
+                input.value = '';
+                setSliderError(
+                    `Invalid poster size (${width}x${height}). Use approx 2.64:1 ratio, recommended 1890x716 or 1440x545.`
+                );
+                return;
+            }
+
+            setSliderError('');
+            setSliderImageFile(nextFile);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Unable to validate image.';
+            setSliderError(message);
+            setSliderImageFile(null);
+            input.value = '';
+        }
+    };
+
     const handleProductSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!authHeader) {
@@ -197,7 +336,6 @@ export function AdminPage() {
         payload.append('name', productForm.name);
         payload.append('description', productForm.description);
         payload.append('category', productForm.category);
-        payload.append('existingImage', productForm.existingImage);
         payload.append('keyBenefits', productForm.keyBenefits);
         payload.append('ingredientsUsage', productForm.ingredientsUsage);
         if (imageFile) {
@@ -290,6 +428,109 @@ export function AdminPage() {
         } catch (error) {
             const message = error instanceof Error ? error.message : 'Unable to delete product';
             setProductsError(message);
+        }
+    };
+
+    const handleSliderSubmit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!authHeader) {
+            return;
+        }
+
+        setIsSavingSlider(true);
+        setSliderError('');
+        setSliderSuccess('');
+
+        const payload = new FormData();
+        payload.append('title', sliderForm.title);
+        payload.append('alt', sliderForm.alt);
+        payload.append('link', '');
+        if (sliderImageFile) {
+            payload.append('image', sliderImageFile);
+        }
+
+        const endpoint = editingSliderId
+            ? `${apiBase}/api/admin/sliders/${encodeURIComponent(editingSliderId)}`
+            : `${apiBase}/api/admin/sliders`;
+        const method = editingSliderId ? 'PUT' : 'POST';
+
+        try {
+            const response = await fetch(endpoint, {
+                method,
+                headers: {
+                    Authorization: authHeader
+                },
+                body: payload
+            });
+
+            const json = await response.json().catch(() => null);
+            if (!response.ok) {
+                const errorMessage =
+                    json && typeof json.error === 'string'
+                        ? json.error
+                        : editingSliderId
+                          ? 'Unable to update slider'
+                          : 'Unable to add slider';
+                throw new Error(errorMessage);
+            }
+
+            setSliderSuccess(editingSliderId ? 'Slider updated successfully.' : 'Slider added successfully.');
+            await loadSliders();
+            resetSliderForm();
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Unable to save slider';
+            setSliderError(message);
+        } finally {
+            setIsSavingSlider(false);
+        }
+    };
+
+    const handleEditSlider = (slider: SliderItem) => {
+        setEditingSliderId(slider.id);
+        setSliderForm({
+            title: slider.title || '',
+            alt: slider.alt || '',
+            existingImage: slider.src || ''
+        });
+        setSliderImageFile(null);
+        setSliderSuccess('');
+        setSliderError('');
+    };
+
+    const handleDeleteSlider = async (slider: SliderItem) => {
+        if (!authHeader) {
+            return;
+        }
+
+        const confirmed = window.confirm(`Delete slider "${slider.title}"?`);
+        if (!confirmed) {
+            return;
+        }
+
+        setSliderError('');
+        setSliderSuccess('');
+
+        try {
+            const response = await fetch(`${apiBase}/api/admin/sliders/${encodeURIComponent(slider.id)}`, {
+                method: 'DELETE',
+                headers: {
+                    Authorization: authHeader
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Unable to delete slider');
+            }
+
+            if (editingSliderId === slider.id) {
+                resetSliderForm();
+            }
+
+            setSliderSuccess('Slider deleted successfully.');
+            await loadSliders();
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Unable to delete slider';
+            setSliderError(message);
         }
     };
 
@@ -405,7 +646,8 @@ export function AdminPage() {
 
         loadRegistrations();
         loadProducts();
-    }, [isAuthenticated, loadRegistrations, loadProducts]);
+        loadSliders();
+    }, [isAuthenticated, loadRegistrations, loadProducts, loadSliders]);
 
     useEffect(() => {
         if (imageFile) {
@@ -416,6 +658,16 @@ export function AdminPage() {
 
         setImagePreviewUrl(productForm.existingImage || '');
     }, [imageFile, productForm.existingImage]);
+
+    useEffect(() => {
+        if (sliderImageFile) {
+            const objectUrl = URL.createObjectURL(sliderImageFile);
+            setSliderImagePreviewUrl(objectUrl);
+            return () => URL.revokeObjectURL(objectUrl);
+        }
+
+        setSliderImagePreviewUrl(sliderForm.existingImage || '');
+    }, [sliderImageFile, sliderForm.existingImage]);
 
     if (!isAuthenticated) {
         return (
@@ -477,7 +729,7 @@ export function AdminPage() {
                     <div className="text-center sm:text-left">
                         <h1 className="text-4xl font-bold text-foreground mb-2">Admin Dashboard</h1>
                         <p className="text-muted-foreground max-w-2xl">
-                            Manage products and view registered users.
+                            Manage products, sliders, and view registered users.
                         </p>
                     </div>
                     <Button onClick={handleLogout}>Logout</Button>
@@ -660,6 +912,138 @@ export function AdminPage() {
                                     <tr>
                                         <td className="py-4 text-muted-foreground" colSpan={4}>
                                             No products found.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div className="bg-white p-4 sm:p-6 rounded-xl shadow-md mb-10">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+                        <h2 className="text-2xl font-semibold text-foreground">Slider Management</h2>
+                        <Button onClick={loadSliders} disabled={isLoadingSliders}>
+                            {isLoadingSliders ? 'Refreshing...' : 'Refresh Sliders'}
+                        </Button>
+                    </div>
+
+                    <form onSubmit={handleSliderSubmit} className="space-y-4 mb-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label htmlFor="slider-title" className="block text-sm font-medium text-foreground mb-2">
+                                    Slider Title *
+                                </label>
+                                <input
+                                    id="slider-title"
+                                    name="title"
+                                    type="text"
+                                    required
+                                    value={sliderForm.title}
+                                    onChange={handleSliderFieldChange}
+                                    className="w-full px-4 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                                    placeholder="Enter slider title"
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="slider-alt" className="block text-sm font-medium text-foreground mb-2">
+                                    Alt Text
+                                </label>
+                                <input
+                                    id="slider-alt"
+                                    name="alt"
+                                    type="text"
+                                    value={sliderForm.alt}
+                                    onChange={handleSliderFieldChange}
+                                    className="w-full px-4 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                                    placeholder="Accessible image description"
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="slider-image" className="block text-sm font-medium text-foreground mb-2">
+                                    Slider Image {!editingSliderId ? '*' : ''}
+                                </label>
+                                <input
+                                    id="slider-image"
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleSliderImageChange}
+                                    className="w-full px-4 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                                />
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    Use ratio ~2.64:1 (recommended: 1890x716 or 1440x545).
+                                </p>
+                            </div>
+
+                            {sliderImagePreviewUrl && (
+                                <div className="md:col-span-2">
+                                    <img
+                                        src={sliderImagePreviewUrl}
+                                        alt="Slider preview"
+                                        className="h-36 w-60 object-cover rounded-lg border border-border"
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Button type="submit" disabled={isSavingSlider}>
+                                {isSavingSlider
+                                    ? editingSliderId
+                                        ? 'Updating...'
+                                        : 'Adding...'
+                                    : editingSliderId
+                                      ? 'Update Slider'
+                                      : 'Add Slider'}
+                            </Button>
+                            {editingSliderId && (
+                                <Button type="button" onClick={resetSliderForm} className="bg-gray-700 hover:bg-gray-800">
+                                    Cancel Edit
+                                </Button>
+                            )}
+                        </div>
+                    </form>
+
+                    {sliderError && <p className="text-sm text-red-600 mb-4">{sliderError}</p>}
+                    {sliderSuccess && <p className="text-sm text-green-600 mb-4">{sliderSuccess}</p>}
+
+                    <div className="overflow-x-auto -mx-4 sm:mx-0">
+                        <table className="min-w-[720px] w-full text-xs sm:text-sm">
+                            <thead>
+                                <tr className="border-b border-border text-left">
+                                    <th className="py-2 pr-4">Title</th>
+                                    <th className="py-2 pr-4">ID</th>
+                                    <th className="py-2 pr-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {sliders.map((slider) => (
+                                    <tr key={slider.id} className="border-b border-border/60 align-top">
+                                        <td className="py-2 pr-4 whitespace-nowrap">{slider.title}</td>
+                                        <td className="py-2 pr-4 whitespace-nowrap">{slider.id}</td>
+                                        <td className="py-2 pr-4">
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button type="button" onClick={() => handleEditSlider(slider)}>
+                                                    Edit
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    onClick={() => handleDeleteSlider(slider)}
+                                                    className="bg-red-600 hover:bg-red-700"
+                                                >
+                                                    Delete
+                                                </Button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+
+                                {!isLoadingSliders && sliders.length === 0 && (
+                                    <tr>
+                                        <td className="py-4 text-muted-foreground" colSpan={3}>
+                                            No sliders found.
                                         </td>
                                     </tr>
                                 )}

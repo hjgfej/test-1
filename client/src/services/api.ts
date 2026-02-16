@@ -1,8 +1,7 @@
 import { Product, Category } from '../data/products';
 
 const envApiUrl = import.meta.env.VITE_API_URL;
-const defaultHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-const API_URL = envApiUrl || `http://${defaultHost}:5000`;
+const API_URL = envApiUrl || '';
 
 // Generic fetch wrapper with error handling
 async function fetchAPI<T>(endpoint: string): Promise<T> {

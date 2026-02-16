@@ -29,41 +29,51 @@ export function AboutPage() {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6 }}
             >
               <h2 className="text-4xl font-bold text-foreground mb-6">
                 Our Story
               </h2>
               <p className="text-lg text-muted-foreground mb-4 leading-relaxed">
-                Khushit began with a simple vision: to manufacture high-quality personal care and household products that families can trust. Over the years, we've grown into a recognized manufacturer, serving thousands of customers with our diverse product range.
+                Khushit Enterprise began its journey in 2005 with the trading of Khushboodeep and Khushit products, laying a strong foundation built on quality, reliability, and customer trust. From the very beginning, the company focused on understanding market needs and delivering products that met consistent quality standards. This early experience in trading helped establish strong relationships with distributors and retailers across the region.
               </p>
               <p className="text-lg text-muted-foreground mb-4 leading-relaxed">
-                Our commitment to quality manufacturing, consistent product excellence, and customer satisfaction has made us a preferred choice in the FMCG industry.
-              </p>
-              <p className="text-lg text-muted-foreground leading-relaxed">
-                Today, we manufacture products across 8 major categories, each designed to meet the specific needs of our customers while maintaining the highest standards of quality and hygiene.
+               With years of hands-on market knowledge and growing consumer demand, Khushit Enterprise took a significant step forward in 2019 by entering the cosmetic manufacturing sector. This transition marked a new phase of growth, allowing the company to develop and manufacture its own range of personal care and household products. By maintaining strict quality control and focusing on effective formulations, Khushit Enterprise steadily strengthened its manufacturing capabilities.
               </p>
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6 }}
               className="relative"
             >
-              <div className="relative h-96 rounded-3xl shadow-2xl overflow-hidden">
+              <div className="relative min-h-[320px] sm:min-h-[380px] rounded-3xl shadow-2xl overflow-hidden bg-white border border-gray-100">
                 <img
-                  src="/ab.jpeg"
+                  src="/ab-about.jpeg"
                   alt="Khushit manufacturing facility"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                   loading="lazy"
+                  decoding="async"
                 />
               </div>
             </motion.div>
           </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="mt-8 space-y-4"
+          >
+            <p className="text-lg text-muted-foreground leading-relaxed">
+              In 2022, the company further expanded its operations by scaling up production and strengthening its soap manufacturing department.  Today, the company manufactures a diverse portfolio of products, including detergents, fabric conditioners, air fresheners, hair oils, handwash liquids, shampoos, and other essential toiletries.
+            </p>
+            <p className="text-lg text-muted-foreground leading-relaxed">
+              Khushit Enterprise has built a strong and reliable distribution network, with its products now available in more than 200 outlets across Gujarat. This widespread presence reflects the trust placed in the brand by retailers and consumers alike. Guided by a commitment to quality, innovation, and long-term partnerships, Khushit Enterprise continues to grow with the aim of delivering value-driven products that meet everyday consumer needs while expanding its reach in the Indian market.
+            </p>
+          </motion.div>
         </div>
       </section>
 
@@ -73,8 +83,7 @@ export function AboutPage() {
           <div className="grid md:grid-cols-2 gap-8">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, y: 0 }}
               className="bg-white rounded-2xl p-8 shadow-lg"
             >
               <div className="w-16 h-16 bg-gradient-to-br from-primary to-accent rounded-xl flex items-center justify-center text-white mb-6">
@@ -88,8 +97,7 @@ export function AboutPage() {
 
             <motion.div
               initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
               className="bg-white rounded-2xl p-8 shadow-lg"
             >
@@ -110,8 +118,7 @@ export function AboutPage() {
         <div className="max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            animate={{ opacity: 1, y: 0 }}
             className="text-center mb-16"
           >
             <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
@@ -148,8 +155,7 @@ export function AboutPage() {
               <motion.div
                 key={index}
                 initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
                 className="bg-white rounded-xl p-6 shadow-md hover:shadow-xl transition-all duration-300 border border-gray-100 text-center"
               >
@@ -170,8 +176,7 @@ export function AboutPage() {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6 }}
             >
               <h2 className="text-4xl font-bold text-foreground mb-6">
@@ -189,8 +194,7 @@ export function AboutPage() {
                   <motion.div
                     key={index}
                     initial={{ opacity: 0, x: -20 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
+                    animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.1 }}
                     className="flex items-start gap-3"
                   >
@@ -203,8 +207,7 @@ export function AboutPage() {
 
             <motion.div
               initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
+              animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6 }}
               className="grid grid-cols-2 gap-4"
             >
@@ -217,8 +220,7 @@ export function AboutPage() {
                 <motion.div
                   key={index}
                   initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
+                  animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: index * 0.1 }}
                   className="bg-white rounded-2xl p-6 shadow-lg text-center"
                 >
@@ -236,8 +238,7 @@ export function AboutPage() {
         <div className="max-w-4xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            animate={{ opacity: 1, y: 0 }}
             className="text-center mb-16"
           >
             <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
@@ -251,19 +252,24 @@ export function AboutPage() {
           <div className="space-y-8">
             {[
               {
-                year: '2010',
+                year: '2005',
                 title: 'Foundation',
-                description: 'Started manufacturing with a vision to provide quality products'
+                description: 'Started trading Khushboodeep and Khushit products.'
               },
               {
-                year: '2015',
-                title: 'Expansion',
-                description: 'Expanded product range and manufacturing capacity'
+                year: '2012',
+                title: 'Detergents Category',
+                description: 'Added the detergents category to our product portfolio.'
               },
               {
-                year: '2020',
-                title: 'Recognition',
-                description: 'Achieved ISO certification and industry recognition'
+                year: '2019',
+                title: 'Manufacturing Start',
+                description: 'Starting of cosmetic manufacturing.'
+              },
+              {
+                year: '2022',
+                title: 'Scale-up & Expansion',
+                description: 'Scale-up and expansion of soap department.'
               },
               {
                 year: '2026',
@@ -274,8 +280,7 @@ export function AboutPage() {
               <motion.div
                 key={index}
                 initial={{ opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
+                animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.2 }}
                 className="flex gap-6"
               >
@@ -294,3 +299,4 @@ export function AboutPage() {
     </div>
   );
 }
+

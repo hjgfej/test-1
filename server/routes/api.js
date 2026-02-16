@@ -14,12 +14,45 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'khushit';
 const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-        fileSize: 5 * 1024 * 1024
+        fileSize: 5 * 1024 * 1024,
+        fieldSize: 10 * 1024 * 1024
     }
 });
 
 // In-memory cache for ultra-fast responses
 let cachedData = null;
+let cachedSliders = null;
+
+const defaultSliders = [
+    {
+        id: 'sld_1',
+        src: '/allairdrops.jpeg',
+        alt: 'Product showcase 1',
+        title: 'Premium Quality Products',
+        link: '/products/airdrops'
+    },
+    {
+        id: 'sld_2',
+        src: '/allairdrops.jpeg',
+        alt: 'Product showcase 2',
+        title: 'Trusted by Thousands',
+        link: ''
+    },
+    {
+        id: 'sld_3',
+        src: '/allairdrops.jpeg',
+        alt: 'Product showcase 3',
+        title: 'Daily Essentials',
+        link: ''
+    },
+    {
+        id: 'sld_4',
+        src: '/allairdrops.jpeg',
+        alt: 'Product showcase 4',
+        title: 'Excellence in Every Product',
+        link: ''
+    }
+];
 
 function isValidAdmin(email, password) {
     return email === ADMIN_EMAIL && password === ADMIN_PASSWORD;
@@ -104,6 +137,35 @@ function sanitizeProductPayload(payload = {}, file = null, options = {}) {
     };
 }
 
+function sanitizeSliderPayload(payload = {}, file = null, options = {}) {
+    const { existingImage = '', requireImage = false } = options;
+    const title = String(payload.title || '').trim();
+    const alt = String(payload.alt || '').trim();
+    const link = String(payload.link || '').trim();
+    const src = file ? toImageDataUrl(file) : String(existingImage || '').trim();
+
+    if (!title) {
+        return {
+            error: 'Slider title is required'
+        };
+    }
+
+    if (requireImage && !src) {
+        return {
+            error: 'Slider image is required'
+        };
+    }
+
+    return {
+        slider: {
+            title,
+            alt,
+            link,
+            src
+        }
+    };
+}
+
 // Helper function to read products data with caching
 async function getProductsData() {
     if (cachedData) {
@@ -141,6 +203,36 @@ async function getProductsData() {
 
     console.log('Data cached in memory for fast access');
     return cachedData;
+}
+
+async function getSlidersData() {
+    if (cachedSliders) {
+        return cachedSliders;
+    }
+
+    const db = await getDb();
+    const slidersCollection = db.collection('sliders');
+    const sliders = await slidersCollection.find({}).sort({ createdAt: 1, id: 1 }).toArray();
+
+    if (sliders.length === 0) {
+        const seed = defaultSliders.map((slider) => ({
+            ...slider,
+            createdAt: new Date()
+        }));
+        await slidersCollection.insertMany(seed);
+        const seeded = await slidersCollection.find({}).sort({ createdAt: 1, id: 1 }).toArray();
+        cachedSliders = seeded.map(({ _id, createdAt, ...rest }) => ({
+            ...rest,
+            src: String(rest.src || '').replace('/allairdrop.jpeg', '/allairdrops.jpeg')
+        }));
+    } else {
+        cachedSliders = sliders.map(({ _id, createdAt, ...rest }) => ({
+            ...rest,
+            src: String(rest.src || '').replace('/allairdrop.jpeg', '/allairdrops.jpeg')
+        }));
+    }
+
+    return cachedSliders;
 }
 
 router.post('/admin/login', (req, res) => {
@@ -234,7 +326,7 @@ router.put('/admin/products/:id', requireAdmin, upload.single('image'), async (r
         }
 
         const parsed = sanitizeProductPayload(req.body ?? {}, req.file, {
-            existingImage: String(req.body?.existingImage || existingProduct.image || '').trim(),
+            existingImage: String(existingProduct.image || '').trim(),
             requireImage: true
         });
         if (parsed.error) {
@@ -292,6 +384,117 @@ router.delete('/admin/products/:id', requireAdmin, async (req, res) => {
     } catch (error) {
         console.error('Error deleting product:', error);
         res.status(500).json({ error: 'Failed to delete product' });
+    }
+});
+
+router.get('/admin/sliders', requireAdmin, async (req, res) => {
+    try {
+        const sliders = await getSlidersData();
+        res.json(sliders);
+    } catch (error) {
+        console.error('Error fetching admin sliders:', error);
+        res.status(500).json({ error: 'Failed to fetch sliders' });
+    }
+});
+
+router.post('/admin/sliders', requireAdmin, upload.single('image'), async (req, res) => {
+    try {
+        const parsed = sanitizeSliderPayload(req.body ?? {}, req.file, { requireImage: true });
+        if (parsed.error) {
+            return res.status(400).json({ error: parsed.error });
+        }
+
+        const db = await getDb();
+        const slidersCollection = db.collection('sliders');
+        const now = Date.now().toString(36);
+        const id = `sld_${now}`;
+        const slider = {
+            id,
+            ...parsed.slider,
+            createdAt: new Date()
+        };
+
+        await slidersCollection.insertOne(slider);
+        cachedSliders = null;
+
+        const { createdAt, ...responseBody } = slider;
+        return res.status(201).json(responseBody);
+    } catch (error) {
+        console.error('Error creating slider:', error);
+        res.status(500).json({ error: 'Failed to create slider' });
+    }
+});
+
+router.put('/admin/sliders/:id', requireAdmin, upload.single('image'), async (req, res) => {
+    try {
+        const sliderId = String(req.params.id || '').trim();
+        if (!sliderId) {
+            return res.status(400).json({ error: 'Slider ID is required' });
+        }
+
+        const db = await getDb();
+        const slidersCollection = db.collection('sliders');
+        const existingSlider = await slidersCollection.findOne({ id: sliderId });
+
+        if (!existingSlider) {
+            return res.status(404).json({ error: 'Slider not found' });
+        }
+
+        const parsed = sanitizeSliderPayload(req.body ?? {}, req.file, {
+            existingImage: String(existingSlider.src || '').trim(),
+            requireImage: true
+        });
+
+        if (parsed.error) {
+            return res.status(400).json({ error: parsed.error });
+        }
+
+        const update = {
+            title: parsed.slider.title,
+            alt: parsed.slider.alt,
+            link: parsed.slider.link,
+            src: parsed.slider.src
+        };
+
+        await slidersCollection.updateOne(
+            { id: sliderId },
+            {
+                $set: update
+            }
+        );
+
+        cachedSliders = null;
+
+        return res.json({
+            id: sliderId,
+            ...update
+        });
+    } catch (error) {
+        console.error('Error updating slider:', error);
+        res.status(500).json({ error: 'Failed to update slider' });
+    }
+});
+
+router.delete('/admin/sliders/:id', requireAdmin, async (req, res) => {
+    try {
+        const sliderId = String(req.params.id || '').trim();
+        if (!sliderId) {
+            return res.status(400).json({ error: 'Slider ID is required' });
+        }
+
+        const db = await getDb();
+        const result = await db.collection('sliders').deleteOne({ id: sliderId });
+
+        if (result.deletedCount === 0) {
+            return res.status(404).json({ error: 'Slider not found' });
+        }
+
+        cachedSliders = null;
+
+        return res.status(204).send();
+    } catch (error) {
+        console.error('Error deleting slider:', error);
+        res.status(500).json({ error: 'Failed to delete slider' });
     }
 });
 
@@ -356,6 +559,16 @@ router.get('/products/featured', async (req, res) => {
     } catch (error) {
         console.error('Error fetching featured products:', error);
         res.status(500).json({ error: 'Failed to fetch featured products' });
+    }
+});
+
+router.get('/sliders', async (req, res) => {
+    try {
+        const sliders = await getSlidersData();
+        res.json(sliders);
+    } catch (error) {
+        console.error('Error fetching sliders:', error);
+        res.status(500).json({ error: 'Failed to fetch sliders' });
     }
 });
 

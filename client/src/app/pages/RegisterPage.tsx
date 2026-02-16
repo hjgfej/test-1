@@ -86,7 +86,6 @@ export function RegisterPage() {
               phone: '',
               email: '',
               city: '',
-              category: '',
               message: ''
             });
           }}>
@@ -149,13 +148,12 @@ export function RegisterPage() {
               <div>
                 <label htmlFor="company" className="flex items-center gap-2 text-foreground mb-2">
                   <Building className="w-5 h-5 text-primary" />
-                  Company Name *
+                  Company Name
                 </label>
                 <input
                   type="text"
                   id="company"
                   name="company"
-                  required
                   value={formData.company}
                   onChange={handleChange}
                   className="w-full px-4 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition-all"
@@ -212,13 +210,12 @@ export function RegisterPage() {
               <div>
                 <label htmlFor="city" className="flex items-center gap-2 text-foreground mb-2">
                   <MapPin className="w-5 h-5 text-primary" />
-                  City *
+                  City
                 </label>
                 <input
                   type="text"
                   id="city"
                   name="city"
-                  required
                   value={formData.city}
                   onChange={handleChange}
                   className="w-full px-4 py-3 bg-input-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition-all"

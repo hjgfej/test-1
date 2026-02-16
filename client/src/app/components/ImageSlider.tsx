@@ -1,6 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
-import { motion } from 'motion/react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Carousel,
   CarouselContent,
@@ -10,35 +8,35 @@ import {
 } from './ui/carousel';
 
 interface SliderImage {
-  id: number;
+  id: string;
   src: string;
   alt: string;
   title: string;
   link?: string;
 }
 
-const sliderImages: SliderImage[] = [
+const fallbackSliderImages: SliderImage[] = [
   {
-    id: 1,
-    src: '/allairdrop.jpeg',
+    id: 'sld_1',
+    src: '/allairdrops.jpeg',
     alt: 'Product showcase 1',
     title: 'Premium Quality Products',
     link: '/products/airdrops',
   },
   {
-    id: 2,
+    id: 'sld_2',
     src: '/allairdrops.jpeg',
     alt: 'Product showcase 2',
     title: 'Trusted by Thousands',
   },
   {
-    id: 3,
+    id: 'sld_3',
     src: '/allairdrops.jpeg',
     alt: 'Product showcase 3',
     title: 'Daily Essentials',
   },
   {
-    id: 4,
+    id: 'sld_4',
     src: '/allairdrops.jpeg',
     alt: 'Product showcase 4',
     title: 'Excellence in Every Product',
@@ -46,10 +44,58 @@ const sliderImages: SliderImage[] = [
 ];
 
 export function ImageSlider() {
+  const apiBase = useMemo(() => import.meta.env.VITE_API_URL || '', []);
+  const [sliderImages, setSliderImages] = useState<SliderImage[]>(fallbackSliderImages);
+  const [failedImageIds, setFailedImageIds] = useState<string[]>([]);
   const [current, setCurrent] = useState(0);
   const carouselApiRef = useRef<any>(null);
   const [isAutoplay, setIsAutoplay] = useState(true);
-  const navigate = useNavigate();
+  const visibleSliderImages = useMemo(() => {
+    const visible = sliderImages.filter((image) => !failedImageIds.includes(image.id));
+    return visible.length ? visible : fallbackSliderImages;
+  }, [sliderImages, failedImageIds]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadSliders = async () => {
+      try {
+        const response = await fetch(`${apiBase}/api/sliders`);
+        if (!response.ok) {
+          return;
+        }
+
+        const data = (await response.json()) as SliderImage[];
+        if (!isMounted || !Array.isArray(data) || data.length === 0) {
+          return;
+        }
+
+        const cleaned = data
+          .filter((item) => item && item.id && String(item.src || '').trim() && item.title)
+          .map((item) => ({
+            id: String(item.id),
+            src: String(item.src).trim().replace('/allairdrop.jpeg', '/allairdrops.jpeg'),
+            alt: String(item.alt || item.title),
+            title: String(item.title),
+            link: item.link ? String(item.link) : '',
+          }));
+
+        if (cleaned.length) {
+          setSliderImages(cleaned);
+          setFailedImageIds([]);
+          setCurrent(0);
+        }
+      } catch {
+        // Keep fallback slider images when API is unavailable.
+      }
+    };
+
+    loadSliders();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [apiBase]);
 
   useEffect(() => {
     if (!isAutoplay) return;
@@ -87,42 +133,21 @@ export function ImageSlider() {
             }}
           >
             <CarouselContent>
-              {sliderImages.map((image) => (
+              {visibleSliderImages.map((image, index) => (
                 <CarouselItem key={image.id}>
                   <div
-                    className={`relative w-full h-full overflow-hidden ${
-                      image.link ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'
-                    }`}
-                    role={image.link ? 'link' : undefined}
-                    tabIndex={image.link ? 0 : undefined}
-                    aria-label={image.link ? `${image.title} - View category` : undefined}
-                    onClick={() => {
-                      if (image.link) {
-                        navigate(image.link);
-                      }
-                    }}
-                    onKeyDown={(event) => {
-                      if (!image.link) return;
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        navigate(image.link);
-                      }
-                    }}
-                    onTouchEnd={(event) => {
-                      if (image.link) {
-                        event.preventDefault();
-                        navigate(image.link);
-                      }
-                    }}
+                    className="relative w-full h-full overflow-hidden cursor-grab active:cursor-grabbing"
                   >
                     <img
                       src={image.src}
                       alt={image.alt}
                       className="w-full h-full object-cover"
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      fetchPriority={index === 0 ? 'high' : 'auto'}
                       draggable={false}
                       onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.style.display = 'none';
+                        setFailedImageIds((prev) => (prev.includes(image.id) ? prev : [...prev, image.id]));
                       }}
                     />
                   </div>

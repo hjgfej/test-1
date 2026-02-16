@@ -9,10 +9,7 @@ export type RegistrationPayload = {
 };
 
 export async function saveRegistration(payload: RegistrationPayload) {
-  const apiBase = import.meta.env.VITE_API_URL;
-  if (!apiBase) {
-    throw new Error('Missing VITE_API_URL env var');
-  }
+  const apiBase = import.meta.env.VITE_API_URL || '';
 
   const response = await fetch(`${apiBase}/api/registrations`, {
     method: 'POST',

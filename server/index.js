@@ -39,7 +39,9 @@ app.get('/', (req, res) => {
             registrations: '/api/registrations',
             adminLogin: '/api/admin/login',
             adminRegistrations: '/api/admin/registrations',
-            adminProducts: '/api/admin/products'
+            adminProducts: '/api/admin/products',
+            adminSliders: '/api/admin/sliders',
+            sliders: '/api/sliders'
         }
     });
 });

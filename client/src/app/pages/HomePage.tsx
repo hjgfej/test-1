@@ -58,7 +58,7 @@ export function HomePage() {
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-md">
             <h3 className="text-red-800 font-semibold mb-2">Error Loading Data</h3>
             <p className="text-red-600 mb-4">{error}</p>
-            <p className="text-sm text-red-500">Make sure the backend server is running on http://localhost:5000</p>
+            <p className="text-sm text-red-500">Make sure the backend server is running and your phone is on the same Wi-Fi network.</p>
           </div>
         </div>
       )}
@@ -182,6 +182,8 @@ export function HomePage() {
                     src={src}
                     alt={`certificate-${idx + 1}`}
                     className="h-40 sm:h-48 md:h-56 w-auto object-contain"
+                    loading="lazy"
+                    decoding="async"
                   />
                 ))}
               </div>
